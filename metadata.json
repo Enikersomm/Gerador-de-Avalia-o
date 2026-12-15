@@ -1,0 +1,6 @@
+{
+  "name": "Vigilante Provas",
+  "description": "Sistema de geração de provas A4, gabaritos oficiais e banco de questões para cursos de formação e reciclagem de vigilantes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

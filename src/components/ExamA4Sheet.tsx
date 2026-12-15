@@ -1,0 +1,210 @@
+import { KeyRound } from 'lucide-react';
+import type { ExamConfig, ExamVersion } from '../types';
+import { LETTERS } from '../utils/examGenerator';
+
+interface ExamA4SheetProps {
+  config: ExamConfig;
+  versions: ExamVersion[];
+}
+
+export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
+  const escolaOut = config.escola.trim() || 'CENTRO DE FORMAÇÃO DE VIGILANTES';
+  const turmaOut = config.turma.trim() || 'Curso de Formação de Vigilantes';
+  const instrutorOut = config.instrutor.trim() || '_______________________________';
+  const questoesCount = versions[0]?.questions.length ?? 0;
+
+  return (
+    <div id="area-resultado" className="space-y-8 mx-auto max-w-[210mm]">
+      {/* 1. CONTAINER DAS PROVAS DOS ALUNOS */}
+      <div id="bloco-provas-alunos" className="space-y-8 print:space-y-0">
+        {versions.map((version, versionIdx) => (
+          <div
+            key={version.modelo}
+            className={`print-sheet bg-white text-black border border-slate-300 shadow-sm rounded-sm p-7 sm:p-10 ${
+              versionIdx > 0 ? 'quebra-pagina' : ''
+            }`}
+          >
+            <div className="border-2 border-black p-4 mb-6">
+              <div className="flex flex-wrap justify-between items-start gap-4 border-b border-black pb-3 mb-3">
+                <div>
+                  <h2 className="font-bold text-base sm:text-lg uppercase tracking-tight text-black">
+                    {escolaOut}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-black mt-0.5">{turmaOut}</p>
+                  <p className="text-xs text-neutral-700 mt-0.5">
+                    {config.modoMontagem === '20_MISTA'
+                      ? 'Avaliação Geral — 20 Questões (4 por Matéria)'
+                      : config.modoMontagem === '25_COMPLETA'
+                        ? 'Avaliação Completa — 25 Questões (5 por Matéria)'
+                        : `Disciplina: ${
+                            config.disciplina === 'TODAS'
+                              ? 'Avaliação Integrada (Mista)'
+                              : config.disciplina
+                          }`}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="inline-block border-2 border-black px-3 py-1 font-bold text-xs sm:text-sm uppercase tracking-wide">
+                    {version.modelo}
+                  </span>
+                  <p className="text-xs mt-1.5 font-mono tabular-nums">
+                    Data: ____/____/20____
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-y-2 gap-x-3 text-xs sm:text-sm">
+                <div className="sm:col-span-8">
+                  <strong>Aluno(a):</strong> ______________________________________________
+                </div>
+                <div className="sm:col-span-4">
+                  <strong>CPF/Matrícula:</strong> __________________
+                </div>
+                <div className="sm:col-span-8">
+                  <strong>Instrutor(a):</strong> <span>{instrutorOut}</span>
+                </div>
+                <div className="sm:col-span-4">
+                  <strong>Nota:</strong> _____________
+                </div>
+              </div>
+            </div>
+
+            <div className="text-xs text-neutral-800 border-b border-neutral-300 pb-3 mb-5">
+              <strong>Instruções:</strong> Leia atentamente cada questão antes de responder. Marque apenas uma alternativa correta por questão. Não rasure o gabarito.
+            </div>
+
+            <div className="space-y-4 text-sm leading-relaxed">
+              {version.questions.map((q) => (
+                <div key={`${version.modelo}-${q.id}-${q.ordem}`} className="questao-bloco">
+                  <p className="font-semibold text-black mb-1.5">
+                    <span className="font-mono tabular-nums mr-1.5">{q.ordem}.</span>
+                    <span>{q.enunciado}</span>
+                  </p>
+                  <ul className="space-y-1 pl-5 text-[13.5px] text-neutral-900">
+                    {q.alternativas.map((alt, altIdx) => (
+                      <li key={altIdx} className="flex items-start gap-2">
+                        <span className="font-semibold shrink-0">{LETTERS[altIdx]})</span>
+                        <span>{alt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {config.incluirCartaoResposta && (
+              <div className="questao-bloco mt-8 pt-4 border-t border-black">
+                <h3 className="text-xs font-bold uppercase tracking-wide mb-2">
+                  Folha de Respostas do Aluno ({version.modelo})
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono">
+                  {version.questions.map((q) => (
+                    <div
+                      key={`${version.modelo}-ans-${q.ordem}`}
+                      className="border border-black px-2 py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="font-bold tabular-nums">
+                        {String(q.ordem).padStart(2, '0')}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {q.alternativas.map((_, altIdx) => (
+                          <span
+                            key={altIdx}
+                            className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-black text-[9px] leading-none"
+                          >
+                            {LETTERS[altIdx]}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* 2. FOLHA ÚNICA DE GABARITO DO PROFESSOR */}
+      {config.incluirGabarito && versions.length > 0 && (
+        <div
+          id="bloco-gabarito"
+          className="print-sheet quebra-pagina bg-amber-50/70 border border-amber-300 rounded-sm p-7 sm:p-10 print:bg-white print:border-0 print:p-0"
+        >
+          <div className="no-print flex items-center gap-2 text-xs font-semibold text-amber-900 mb-3">
+            <KeyRound className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            <span>
+              Folha Exclusiva do Instrutor — Não sai ao imprimir as provas dos alunos
+            </span>
+          </div>
+
+          <div className="border-2 border-black bg-white text-black p-6">
+            <h3 className="font-bold text-lg uppercase text-center border-b-2 border-black pb-2 mb-2">
+              GABARITO OFICIAL DO INSTRUTOR
+            </h3>
+            <p className="text-xs text-center text-neutral-800 font-semibold mb-6">
+              {escolaOut} · {turmaOut} · Instrutor(a): {config.instrutor.trim() || 'Não informado'} · {questoesCount} questões por caderno
+            </p>
+
+            {/* Grid dinâmico exibindo A, B e C lado a lado ou modelo único */}
+            <div
+              id="container-gabaritos-lado-a-lado"
+              className={`grid gap-6 ${
+                versions.length > 1
+                  ? 'grid-cols-1 md:grid-cols-3 print:grid-cols-3'
+                  : 'grid-cols-1 max-w-md mx-auto'
+              }`}
+            >
+              {versions.map((version) => (
+                <div
+                  key={`gab-col-${version.modelo}`}
+                  className="border border-black p-3.5 space-y-2.5"
+                >
+                  <h4 className="font-bold text-xs uppercase text-center border-b border-black pb-1.5 tracking-wide">
+                    {version.modelo}
+                  </h4>
+                  <div
+                    className={`grid gap-1.5 text-xs font-mono ${
+                      versions.length > 1 ? 'grid-cols-2' : 'grid-cols-4 sm:grid-cols-5'
+                    }`}
+                  >
+                    {version.questions.map((q) => (
+                      <div
+                        key={`gab-${version.modelo}-${q.ordem}`}
+                        className="border border-neutral-400 px-2 py-1 flex items-center justify-between tabular-nums"
+                      >
+                        <span className="font-medium">
+                          {String(q.ordem).padStart(2, '0')}:
+                        </span>
+                        <span className="font-bold text-sm">
+                          {LETTERS[q.correta] || 'A'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {config.incluirJustificativaNoGabarito && versions[0] && (
+              <div className="mt-6 pt-4 border-t border-neutral-400 space-y-2 text-xs">
+                <h4 className="font-bold uppercase tracking-wide">
+                  Fundamentação das Questões ({versions[0].modelo})
+                </h4>
+                {versions[0].questions.map((q) => (
+                  <div key={`just-${q.ordem}`} className="leading-snug">
+                    <span className="font-mono font-bold tabular-nums">
+                      {String(q.ordem).padStart(2, '0')} ({LETTERS[q.correta]}):
+                    </span>{' '}
+                    <span className="font-semibold">{q.disciplina}</span>
+                    {q.justificativa ? ` — ${q.justificativa}` : ' — Sem observação adicional.'}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

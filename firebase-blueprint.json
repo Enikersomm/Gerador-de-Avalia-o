@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do instrutor autenticado.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "defaultEscola": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "defaultTurma": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "defaultInstrutor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Questão de múltipla escolha pertencente ao banco do instrutor.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "disciplina": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "dificuldade": {
+          "type": "string",
+          "enum": ["Básico", "Intermediário", "Avançado"],
+          "maxLength": 30
+        },
+        "enunciado": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "alternativas": {
+          "type": "array",
+          "description": "Lista com 4 ou 5 alternativas em texto."
+        },
+        "correta": {
+          "type": "integer",
+          "description": "Índice da alternativa correta (0 a 4)."
+        },
+        "justificativa": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "disciplina",
+        "dificuldade",
+        "enunciado",
+        "alternativas",
+        "correta",
+        "justificativa",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Cabeçalho e configuração de uma avaliação gerada pelo instrutor.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "escola": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "turma": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "instrutor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "disciplina": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "modelo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "embaralhada": {
+          "type": "boolean"
+        },
+        "incluirCartaoResposta": {
+          "type": "boolean"
+        },
+        "questoesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "escola",
+        "turma",
+        "instrutor",
+        "disciplina",
+        "modelo",
+        "embaralhada",
+        "incluirCartaoResposta",
+        "questoesCount",
+        "createdAt"
+      ]
+    },
+    "ExamItem": {
+      "title": "ExamItem",
+      "description": "Questão congelada pertencente a uma prova gerada.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ordem": {
+          "type": "integer"
+        },
+        "disciplina": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "enunciado": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "alternativas": {
+          "type": "array"
+        },
+        "correta": {
+          "type": "integer"
+        },
+        "justificativa": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "ownerId",
+        "examId",
+        "ordem",
+        "disciplina",
+        "enunciado",
+        "alternativas",
+        "correta",
+        "justificativa"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado e preferências padrão do instrutor."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Banco de questões de múltipla escolha de cada instrutor."
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/Exam" },
+      "description": "Provas geradas e salvas pelo instrutor."
+    },
+    "/exams/{examId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/ExamItem" },
+      "description": "Itens ordenados que compõem uma prova salva."
+    }
+  }
+}

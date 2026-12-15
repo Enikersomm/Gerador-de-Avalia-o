@@ -1,0 +1,196 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAlternativas(alts) {
+      return alts is list
+        && alts.size() >= 4
+        && alts.size() <= 5
+        && alts[0] is string && alts[0].size() >= 1 && alts[0].size() <= 500
+        && alts[1] is string && alts[1].size() >= 1 && alts[1].size() <= 500
+        && alts[2] is string && alts[2].size() >= 1 && alts[2].size() <= 500
+        && alts[3] is string && alts[3].size() >= 1 && alts[3].size() <= 500
+        && (alts.size() == 4 || (alts[4] is string && alts[4].size() >= 1 && alts[4].size() <= 500));
+    }
+
+    // Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'defaultEscola', 'defaultTurma', 'defaultInstrutor', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('defaultEscola' in data) || (data.defaultEscola is string && data.defaultEscola.size() <= 160))
+        && (!('defaultTurma' in data) || (data.defaultTurma is string && data.defaultTurma.size() <= 160))
+        && (!('defaultInstrutor' in data) || (data.defaultInstrutor is string && data.defaultInstrutor.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll([
+          'ownerId', 'disciplina', 'dificuldade', 'enunciado',
+          'alternativas', 'correta', 'justificativa', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'disciplina', 'dificuldade', 'enunciado',
+          'alternativas', 'correta', 'justificativa', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.disciplina is string && data.disciplina.size() >= 2 && data.disciplina.size() <= 80
+        && data.dificuldade in ['Básico', 'Intermediário', 'Avançado']
+        && data.enunciado is string && data.enunciado.size() >= 5 && data.enunciado.size() <= 2000
+        && isValidAlternativas(data.alternativas)
+        && data.correta is int && data.correta >= 0 && data.correta < data.alternativas.size()
+        && data.justificativa is string && data.justificativa.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExam(data) {
+      return data.keys().hasAll([
+          'ownerId', 'escola', 'turma', 'instrutor', 'disciplina',
+          'modelo', 'embaralhada', 'incluirCartaoResposta', 'questoesCount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'escola', 'turma', 'instrutor', 'disciplina',
+          'modelo', 'embaralhada', 'incluirCartaoResposta', 'questoesCount', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.escola is string && data.escola.size() >= 2 && data.escola.size() <= 160
+        && data.turma is string && data.turma.size() >= 2 && data.turma.size() <= 160
+        && data.instrutor is string && data.instrutor.size() <= 120
+        && data.disciplina is string && data.disciplina.size() >= 2 && data.disciplina.size() <= 80
+        && data.modelo is string && data.modelo.size() >= 2 && data.modelo.size() <= 60
+        && data.embaralhada is bool
+        && data.incluirCartaoResposta is bool
+        && data.questoesCount is int && data.questoesCount >= 1 && data.questoesCount <= 50
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExamItem(data, examId) {
+      return data.keys().hasAll([
+          'ownerId', 'examId', 'ordem', 'disciplina',
+          'enunciado', 'alternativas', 'correta', 'justificativa'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'examId', 'ordem', 'disciplina',
+          'enunciado', 'alternativas', 'correta', 'justificativa'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.examId is string && data.examId == examId && isValidId(data.examId)
+        && data.ordem is int && data.ordem >= 1 && data.ordem <= 50
+        && data.disciplina is string && data.disciplina.size() >= 2 && data.disciplina.size() <= 80
+        && data.enunciado is string && data.enunciado.size() >= 5 && data.enunciado.size() <= 2000
+        && isValidAlternativas(data.alternativas)
+        && data.correta is int && data.correta >= 0 && data.correta < data.alternativas.size()
+        && data.justificativa is string && data.justificativa.size() <= 1000;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'defaultEscola', 'defaultTurma', 'defaultInstrutor', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Collection: /questions/{questionId}
+    match /questions/{questionId} {
+      allow get: if isSignedIn() && isValidId(questionId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(questionId)
+        && existing().ownerId == request.auth.uid
+        && isValidQuestion(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'disciplina', 'dificuldade', 'enunciado', 'alternativas', 'correta', 'justificativa', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(questionId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: /exams/{examId}
+    match /exams/{examId} {
+      allow get: if isSignedIn() && isValidId(examId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(examId)
+        && isValidExam(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(examId) && existing().ownerId == request.auth.uid;
+
+      // Subcollection: /exams/{examId}/items/{itemId}
+      match /items/{itemId} {
+        allow get: if isSignedIn() && isValidId(examId) && isValidId(itemId)
+          && get(/databases/$(database)/documents/exams/$(examId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && isValidId(examId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(examId)
+          && isValidId(itemId)
+          && isValidExamItem(incoming(), examId)
+          && getAfter(/databases/$(database)/documents/exams/$(examId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(examId)
+          && isValidId(itemId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/exams/$(examId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
