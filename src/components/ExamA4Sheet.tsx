@@ -12,7 +12,7 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
   const [showAllOnScreen, setShowAllOnScreen] = useState(false);
 
   const escolaOut =
-    config.escola.trim() || 'ESCOLA DE FORMAÇÃO DE PROFISSIONAIS DE SEGURANÇA PRIVADA';
+    config.escola.trim() || 'FAITH - FORMAÇÃO DE VIGILANTES';
   const turmaOut = config.turma.trim() || 'Formação de Vigilante (CFVG)';
   const instrutorOut = config.instrutor.trim() || '_______________________________';
   const questoesCount = versions[0]?.questions.length ?? 0;
@@ -79,19 +79,28 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
             >
               <div className="border-2 border-black p-4 mb-6">
                 <div className="flex flex-wrap justify-between items-start gap-4 border-b border-black pb-3 mb-3">
-                  <div>
-                    <h2 className="font-bold text-base sm:text-lg uppercase tracking-tight text-black">
-                      {escolaOut}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-black mt-0.5">{turmaOut}</p>
-                    <p className="text-xs text-neutral-700 mt-0.5 tabular-nums">
-                      {config.disciplinasSelecionadas.length === 1
-                        ? `Disciplina: ${config.disciplinasSelecionadas[0]}`
-                        : config.disciplinasSelecionadas.length > 1
-                          ? `Avaliação Mista (${config.disciplinasSelecionadas.length} Disciplinas)`
-                          : `Disciplina: ${config.disciplina}`}{' '}
-                      · {questoesCount} questões ({valorQuestao} = 10,0 pts)
-                    </p>
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                    {config.logoDataUrl && (
+                      <img
+                        src={config.logoDataUrl}
+                        alt={`Brasão ${escolaOut}`}
+                        className="w-14 h-16 object-contain shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-base sm:text-lg uppercase tracking-tight text-black">
+                        {escolaOut}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-black mt-0.5">{turmaOut}</p>
+                      <p className="text-xs text-neutral-700 mt-0.5 tabular-nums">
+                        {config.disciplinasSelecionadas.length === 1
+                          ? `Disciplina: ${config.disciplinasSelecionadas[0]}`
+                          : config.disciplinasSelecionadas.length > 1
+                            ? `Avaliação Mista (${config.disciplinasSelecionadas.length} Disciplinas)`
+                            : `Disciplina: ${config.disciplina}`}{' '}
+                        · {questoesCount} questões ({valorQuestao} = 10,0 pts)
+                      </p>
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="inline-block border-2 border-black px-3 py-1 font-bold text-xs sm:text-sm uppercase tracking-wide">
@@ -202,9 +211,18 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
           </div>
 
           <div className="border-2 border-black bg-white text-black p-6">
-            <h3 className="font-bold text-lg uppercase text-center border-b-2 border-black pb-2 mb-2">
-              GABARITO OFICIAL DO INSTRUTOR
-            </h3>
+            <div className="flex items-center justify-center gap-3 border-b-2 border-black pb-2 mb-2">
+              {config.logoDataUrl && (
+                <img
+                  src={config.logoDataUrl}
+                  alt={`Brasão ${escolaOut}`}
+                  className="w-10 h-11 object-contain shrink-0"
+                />
+              )}
+              <h3 className="font-bold text-lg uppercase text-center">
+                GABARITO OFICIAL DO INSTRUTOR
+              </h3>
+            </div>
             <p className="text-xs text-center text-neutral-800 font-semibold mb-6 tabular-nums">
               {escolaOut} · {turmaOut} · Instrutor(a): {config.instrutor.trim() || 'Não informado'} · {questoesCount} questões ({valorQuestao} = 10,0 pts)
             </p>

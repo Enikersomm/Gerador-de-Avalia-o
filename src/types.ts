@@ -87,6 +87,7 @@ export interface ExamConfig {
   escola: string;
   turma: string;
   instrutor: string;
+  logoDataUrl?: string;
   disciplinasSelecionadas: string[];
   formatoProva: FormatoProva;
   tipoGeracao: TipoGeracao;

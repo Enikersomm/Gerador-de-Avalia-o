@@ -1,11 +1,14 @@
+import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
   CheckCircle2,
   FileText,
+  FolderUp,
   KeyRound,
   Printer,
   Shuffle,
+  Trash2,
 } from 'lucide-react';
 import {
   DISCIPLINAS,
@@ -92,6 +95,36 @@ function buildDisciplinaLabel(selected: string[]): string {
   return `Grade Oficial (${selected.length} matérias)`;
 }
 
+function processLogoFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem selecionada.'));
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => reject(new Error('Arquivo de imagem inválido ou corrompido.'));
+      img.onload = () => {
+        const maxDim = 360;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function ExamGeneratorTab({
   config,
   onChangeConfig,
@@ -105,6 +138,32 @@ export function ExamGeneratorTab({
   isSignedIn,
   onRequestSignIn,
 }: ExamGeneratorTabProps) {
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoError(null);
+    if (!file.type.startsWith('image/')) {
+      setLogoError('Selecione um arquivo de imagem válido (PNG, JPG, WebP ou SVG).');
+      return;
+    }
+    try {
+      const dataUrl = await processLogoFile(file);
+      onChangeConfig((prev) => ({ ...prev, logoDataUrl: dataUrl }));
+    } catch (err) {
+      setLogoError(err instanceof Error ? err.message : 'Erro ao carregar o logo.');
+    }
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoError(null);
+    if (logoInputRef.current) {
+      logoInputRef.current.value = '';
+    }
+    onChangeConfig((prev) => ({ ...prev, logoDataUrl: undefined }));
+  };
   const countsByDisciplina = questionPool.reduce<Record<string, number>>((acc, q) => {
     acc[q.disciplina] = (acc[q.disciplina] || 0) + 1;
     return acc;
@@ -161,7 +220,7 @@ export function ExamGeneratorTab({
       <aside className="no-print lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
         <div className="border-b border-slate-100 pb-3">
           <h1 className="text-lg font-semibold text-slate-900 text-balance">
-            Configurar Avaliação e Lote
+            Configurar Avaliação, Brasão e Impressão
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Grade Oficial (17 Disciplinas) · Lei 14.967/24 · Decreto 13.012/26 · Portaria 22/2026 PF.
@@ -169,6 +228,56 @@ export function ExamGeneratorTab({
         </div>
 
         <div className="space-y-4">
+          {/* BRASÃO / LOGO DA ESCOLA */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-700">
+              Brasão / Logo da Escola
+            </span>
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-14 border border-slate-300 rounded-lg bg-white flex items-center justify-center overflow-hidden shrink-0">
+                {config.logoDataUrl ? (
+                  <img
+                    src={config.logoDataUrl}
+                    alt="Brasão da escola"
+                    className="w-full h-full object-contain p-0.5"
+                  />
+                ) : (
+                  <span className="text-[10px] text-slate-400 text-center leading-tight px-1">
+                    Sem<br />Logo
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-colors">
+                  <FolderUp className="w-3.5 h-3.5" />
+                  <span>Escolher Logo</span>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoChange}
+                    className="hidden"
+                  />
+                </label>
+
+                {config.logoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLogo}
+                    className="flex items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700 hover:underline"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remover logo</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            {logoError && (
+              <p className="text-[11px] text-red-700 font-medium">{logoError}</p>
+            )}
+          </div>
+
           <div>
             <label htmlFor="cfg-escola" className="block text-xs font-semibold text-slate-700 mb-1.5">
               Nome da Escola de Formação
@@ -181,7 +290,7 @@ export function ExamGeneratorTab({
               onChange={(e) =>
                 onChangeConfig((prev) => ({ ...prev, escola: e.target.value }))
               }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
             />
           </div>
 

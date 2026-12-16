@@ -36,10 +36,22 @@ import {
 } from './types';
 import { buildExamKit } from './utils/examGenerator';
 
+const LOGO_STORAGE_KEY = 'vigilante_provas_logo_escola';
+
+function readStoredLogo(): string | undefined {
+  try {
+    const val = window.localStorage.getItem(LOGO_STORAGE_KEY);
+    return val || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const DEFAULT_CONFIG: ExamConfig = {
-  escola: 'ESCOLA DE FORMAÇÃO DE PROFISSIONAIS DE SEGURANÇA PRIVADA',
+  escola: 'FAITH - FORMAÇÃO DE VIGILANTES',
   turma: 'Formação de Vigilante (CFVG) - Turma 01/2026',
   instrutor: '',
+  logoDataUrl: undefined,
   disciplinasSelecionadas: DEFAULT_DISCIPLINAS_SELECIONADAS,
   formatoProva: 20,
   tipoGeracao: 'KIT_ABC',
@@ -68,10 +80,25 @@ function AppContent() {
   const [savedExams, setSavedExams] = useState<SavedExam[]>([]);
   const [loadingExams, setLoadingExams] = useState(false);
 
-  const [config, setConfig] = useState<ExamConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<ExamConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    logoDataUrl: readStoredLogo(),
+  }));
   const [versions, setVersions] = useState<ExamVersion[]>(() => {
     return buildExamKit(STARTER_QUESTIONS, DEFAULT_CONFIG).versions;
   });
+
+  useEffect(() => {
+    try {
+      if (config.logoDataUrl) {
+        window.localStorage.setItem(LOGO_STORAGE_KEY, config.logoDataUrl);
+      } else {
+        window.localStorage.removeItem(LOGO_STORAGE_KEY);
+      }
+    } catch {
+      // Ignora erro de cota do localStorage sem travar a aplicação
+    }
+  }, [config.logoDataUrl]);
   const [generationWarning, setGenerationWarning] = useState<string | null>(null);
   const [isSavingExam, setIsSavingExam] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
