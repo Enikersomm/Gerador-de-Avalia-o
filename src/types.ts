@@ -15,7 +15,7 @@ export const MODELOS_PROVA = [
   'PROVA TIPO A',
   'PROVA TIPO B',
   'PROVA TIPO C',
-  'AVALIAÇÃO DE RECUPERAÇÃO',
+  'RETESTE / RECUPERAÇÃO',
 ] as const;
 export type ModeloProva = (typeof MODELOS_PROVA)[number];
 
@@ -80,6 +80,7 @@ export interface ExamConfig {
   tipoGeracao: TipoGeracao;
   disciplina: string;
   qtd: number;
+  qtdAlunos: number;
   modelo: string;
   embaralhar: boolean;
   incluirGabarito: boolean;

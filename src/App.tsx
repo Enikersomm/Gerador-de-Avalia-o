@@ -7,6 +7,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { QuestionBankTab } from './components/QuestionBankTab';
 import { QuestionFormTab } from './components/QuestionFormTab';
 import { SavedExamsTab } from './components/SavedExamsTab';
+import { SplashScreen } from './components/SplashScreen';
 import { TopBar } from './components/TopBar';
 import { STARTER_QUESTIONS } from './data/starterQuestions';
 import { auth, googleProvider } from './firebase';
@@ -34,13 +35,14 @@ import type {
 import { buildExamKit } from './utils/examGenerator';
 
 const DEFAULT_CONFIG: ExamConfig = {
-  escola: 'CENTRO DE FORMAÇÃO DE VIGILANTES',
-  turma: 'Formação de Vigilantes - Turma 01/2026',
+  escola: 'ESCOLA DE FORMAÇÃO DE PROFISSIONAIS DE SEGURANÇA PRIVADA',
+  turma: 'Formação de Vigilante (CFVG) - Turma 01/2026',
   instrutor: '',
   modoMontagem: '20_MISTA',
   tipoGeracao: 'KIT_ABC',
   disciplina: 'TODAS',
   qtd: 20,
+  qtdAlunos: 15,
   modelo: 'KIT A, B e C',
   embaralhar: true,
   incluirGabarito: true,
@@ -49,6 +51,7 @@ const DEFAULT_CONFIG: ExamConfig = {
 };
 
 function AppContent() {
+  const [splashDone, setSplashDone] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('gerar');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -315,7 +318,7 @@ function AppContent() {
       exam.modelo === 'PROVA TIPO A' ||
       exam.modelo === 'PROVA TIPO B' ||
       exam.modelo === 'PROVA TIPO C' ||
-      exam.modelo === 'AVALIAÇÃO DE RECUPERAÇÃO'
+      exam.modelo === 'RETESTE / RECUPERAÇÃO'
         ? exam.modelo
         : 'PROVA TIPO A';
 
@@ -344,6 +347,10 @@ function AppContent() {
     await deleteSavedExam(uid, examId);
     setSavedExams((prev) => prev.filter((e) => e.id !== examId));
   };
+
+  if (!splashDone) {
+    return <SplashScreen onComplete={() => setSplashDone(true)} />;
+  }
 
   if (!authReady) {
     return (

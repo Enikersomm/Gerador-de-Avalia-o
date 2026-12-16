@@ -28,6 +28,40 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes splash-bar {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes vigia-track {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(78%);
+  }
+}
+
+.animate-splash-bar {
+  transform-origin: left center;
+  animation: splash-bar 5s linear forwards;
+}
+
+.animate-vigia-track {
+  animation: vigia-track 5s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-splash-bar,
+  .animate-vigia-track {
+    animation-duration: 0.01ms;
+  }
+}
+
 @media print {
   html,
   body {
@@ -60,6 +94,12 @@
   .quebra-pagina {
     page-break-before: always;
     break-before: page;
+  }
+
+  /* Garante que cada nova prova comece sempre na frente da folha (mesmo em impressão frente e verso) */
+  .quebra-pagina-frente {
+    page-break-before: always;
+    break-before: right;
   }
 
   body.imprimindo-prova #bloco-gabarito {

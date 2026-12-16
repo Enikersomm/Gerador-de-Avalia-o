@@ -2,7 +2,7 @@ import type { Question } from '../types';
 
 export const STARTER_QUESTIONS: Question[] = [
   // ==========================================================
-  // 1. LEGISLAÇÃO APLICADA (5 questões)
+  // 1. LEGISLAÇÃO APLICADA (5 questões - Lei 14.967/24 e Decreto 13.012/26)
   // ==========================================================
   {
     id: 'starter-leg-1',
@@ -10,7 +10,7 @@ export const STARTER_QUESTIONS: Question[] = [
     disciplina: 'Legislação Aplicada',
     dificuldade: 'Básico',
     enunciado:
-      'Segundo a regulamentação da segurança privada no Brasil (Polícia Federal), qual é o requisito mínimo de idade para o exercício da profissão de vigilante?',
+      'Segundo o Estatuto da Segurança Privada (Lei nº 14.967/2024) e seu regulamento (Decreto nº 13.012/2026), qual é o requisito mínimo de idade para o exercício da profissão de vigilante?',
     alternativas: [
       '18 anos completos.',
       '21 anos completos.',
@@ -19,7 +19,7 @@ export const STARTER_QUESTIONS: Question[] = [
     ],
     correta: 1,
     justificativa:
-      'A legislação de segurança privada exige idade mínima de 21 anos completos para o exercício da atividade de vigilante.',
+      'A Lei nº 14.967/2024 mantém a exigência de idade mínima de 21 anos completos para o exercício da profissão de vigilante.',
     isStarter: true,
   },
   {
@@ -28,16 +28,16 @@ export const STARTER_QUESTIONS: Question[] = [
     disciplina: 'Legislação Aplicada',
     dificuldade: 'Intermediário',
     enunciado:
-      'A Carteira Nacional de Vigilante (CNV), documento de porte obrigatório em serviço, possui validade padrão de:',
+      'À luz da Lei nº 14.967/2024 (Estatuto da Segurança Privada) e do Decreto nº 13.012/2026, a Carteira Nacional de Vigilante (CNV) é documento:',
     alternativas: [
-      '2 anos a partir da data de expedição.',
-      '3 anos a partir da data de expedição.',
-      '5 anos a partir da data de expedição.',
-      '10 anos, renovável automaticamente.',
+      'Facultativo quando o vigilante atua sem arma de fogo.',
+      'De porte obrigatório pelo vigilante quando em serviço.',
+      'Substituível exclusivamente pelo crachá interno da empresa tomadora.',
+      'Válido apenas no município onde o curso de formação foi realizado.',
     ],
-    correta: 2,
+    correta: 1,
     justificativa:
-      'A CNV tem validade de 5 anos, devendo o curso de reciclagem estar atualizado conforme a periodicidade normativa.',
+      'A CNV comprova a habilitação regular do vigilante perante a Polícia Federal e é de porte obrigatório durante o exercício da atividade.',
     isStarter: true,
   },
   {
@@ -46,16 +46,16 @@ export const STARTER_QUESTIONS: Question[] = [
     disciplina: 'Legislação Aplicada',
     dificuldade: 'Avançado',
     enunciado:
-      'Em relação ao porte de arma de fogo pelo vigilante em serviço de vigilância patrimonial, é correto afirmar que:',
+      'Em relação ao porte de arma de fogo pelo vigilante nos termos da Lei nº 14.967/2024 e do Decreto nº 13.012/2026, é correto afirmar que:',
     alternativas: [
-      'O porte é autorizado exclusivamente dentro dos limites do posto de serviço e durante o horário de trabalho.',
+      'O porte é autorizado exclusivamente dentro dos limites do posto ou serviço autorizado e durante o horário de trabalho.',
       'O vigilante pode portar a arma da empresa no trajeto residência-trabalho sem autorização adicional.',
       'O porte estende-se a qualquer local público do município onde a empresa é sediada.',
-      'O porte de arma institucional dispensa registro da arma no SINARM ou controle da Polícia Federal.',
+      'O porte institucional dispensa o controle e registro perante a Polícia Federal.',
     ],
     correta: 0,
     justificativa:
-      'A arma pertence à empresa de segurança privada e seu uso pelo vigilante restringe-se estritamente ao local e horário de serviço.',
+      'O armamento pertence à empresa autorizada e o porte funcional do vigilante restringe-se estritamente ao local e período de serviço.',
     isStarter: true,
   },
   {
@@ -64,16 +64,16 @@ export const STARTER_QUESTIONS: Question[] = [
     disciplina: 'Legislação Aplicada',
     dificuldade: 'Básico',
     enunciado:
-      'Qual órgão federal é responsável por autorizar, controlar e fiscalizar as empresas de segurança privada e os cursos de formação de vigilantes no Brasil?',
+      'Conforme a Lei nº 14.967/2024 e o Decreto nº 13.012/2026, qual órgão federal é responsável por autorizar, controlar e fiscalizar os serviços de segurança privada e as escolas de formação?',
     alternativas: [
-      'Exército Brasileiro (exclusivamente para todas as atividades).',
-      'Departamento de Polícia Federal.',
       'Guarda Civil Municipal.',
-      'Ministério da Defesa.',
+      'Polícia Federal.',
+      'Ministério do Trabalho (exclusivamente).',
+      'Secretaria Estadual de Fazenda.',
     ],
     correta: 1,
     justificativa:
-      'Compete à Polícia Federal o controle, a autorização e a fiscalização das atividades de segurança privada e dos cursos de formação.',
+      'A Polícia Federal detém competência legal para autorizar, disciplinar, controlar e fiscalizar as empresas e escolas de formação de segurança privada.',
     isStarter: true,
   },
   {
@@ -82,16 +82,16 @@ export const STARTER_QUESTIONS: Question[] = [
     disciplina: 'Legislação Aplicada',
     dificuldade: 'Intermediário',
     enunciado:
-      'Para manter a regularidade profissional após a conclusão do Curso de Formação de Vigilantes, o profissional deve realizar o curso de reciclagem a cada:',
+      'Sobre o caráter da segurança privada estabelecido pela Lei nº 14.967/2024 e pelo Decreto nº 13.012/2026, a prestação desses serviços:',
     alternativas: [
-      '1 ano.',
-      '2 anos.',
-      '4 anos.',
-      '5 anos.',
+      'Substitui as polícias militares no policiamento ostensivo das vias públicas.',
+      'Tem caráter complementar às atividades de segurança pública, nos limites da lei e da autorização.',
+      'Confere ao vigilante poder de investigação criminal equivalente ao de delegado de polícia.',
+      'Dispensa autorização prévia da Polícia Federal quando contratada por empresas privadas.',
     ],
     correta: 1,
     justificativa:
-      'A reciclagem periódica obrigatória do vigilante ocorre a cada 2 anos, garantindo atualização técnica e jurídica.',
+      'O Estatuto da Segurança Privada estabelece que os serviços privados são complementares à segurança pública e dependem de autorização federal.',
     isStarter: true,
   },
 

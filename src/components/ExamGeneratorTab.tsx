@@ -70,23 +70,23 @@ const MODO_OPTIONS: { value: ModoMontagem; label: string }[] = [
 const TIPO_GERACAO_OPTIONS: { value: TipoGeracao; label: string }[] = [
   {
     value: 'KIT_ABC',
-    label: 'Gerar Kit Completo (Provas TIPO A, B e C juntas)',
+    label: 'Intercalar Provas A, B e C (A, B, C, A, B, C...)',
   },
   {
     value: 'PROVA TIPO A',
-    label: 'Apenas 1 Modelo (PROVA TIPO A)',
+    label: 'Apenas Modelo Único (PROVA TIPO A)',
   },
   {
     value: 'PROVA TIPO B',
-    label: 'Apenas 1 Modelo (PROVA TIPO B)',
+    label: 'Apenas Modelo Único (PROVA TIPO B)',
   },
   {
     value: 'PROVA TIPO C',
-    label: 'Apenas 1 Modelo (PROVA TIPO C)',
+    label: 'Apenas Modelo Único (PROVA TIPO C)',
   },
   {
-    value: 'AVALIAÇÃO DE RECUPERAÇÃO',
-    label: 'Avaliação de Recuperação',
+    value: 'RETESTE / RECUPERAÇÃO',
+    label: 'Avaliação de Reteste / Recuperação',
   },
 ];
 
@@ -103,6 +103,17 @@ function triggerIsolatedPrint(target: 'prova' | 'gabarito') {
 
   window.addEventListener('afterprint', cleanup);
   window.print();
+}
+
+function formatBatchSummary(versions: ExamVersion[], totalCopies: number): string {
+  if (versions.length === 0) return '';
+  const counts = versions.map((v, idx) => {
+    const base = Math.floor(totalCopies / versions.length);
+    const rem = totalCopies % versions.length;
+    const qty = base + (idx < rem ? 1 : 0);
+    return `${qty}× ${v.modelo}`;
+  });
+  return counts.join(', ');
 }
 
 export function ExamGeneratorTab({
@@ -128,6 +139,8 @@ export function ExamGeneratorTab({
         : questionPool.filter((q) => q.disciplina === config.modoMontagem).length;
 
   const totalQuestoes = versions[0]?.questions.length ?? 0;
+  const totalCopies = Math.max(1, Math.min(100, config.qtdAlunos || 1));
+  const batchSummary = formatBatchSummary(versions, totalCopies);
 
   const handleModeChange = (modo: ModoMontagem) => {
     onChangeConfig((prev) => {
@@ -150,17 +163,17 @@ export function ExamGeneratorTab({
       <aside className="no-print lg:col-span-4 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
         <div className="border-b border-slate-100 pb-3">
           <h1 className="text-lg font-semibold text-slate-900 text-balance">
-            Configurar Avaliação
+            Configurar Avaliação e Lote
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Gere o Kit Completo (Provas A, B e C) com gabarito unificado em uma única folha.
+            Lei nº 14.967/24 · Decreto nº 13.012/26 · Portarias 22 a 26/2026 PF.
           </p>
         </div>
 
         <div className="space-y-4">
           <div>
             <label htmlFor="cfg-escola" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Nome da Escola / Centro de Formação
+              Nome da Escola de Formação
             </label>
             <input
               id="cfg-escola"
@@ -176,7 +189,7 @@ export function ExamGeneratorTab({
 
           <div>
             <label htmlFor="cfg-turma" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Tipo de Curso / Turma
+              Curso / Turma (Conforme Portaria 22/2026)
             </label>
             <input
               id="cfg-turma"
@@ -192,7 +205,7 @@ export function ExamGeneratorTab({
 
           <div>
             <label htmlFor="cfg-instrutor" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Instrutor Responsável
+              Instrutor Credenciado
             </label>
             <input
               id="cfg-instrutor"
@@ -281,7 +294,7 @@ export function ExamGeneratorTab({
 
             <div>
               <label htmlFor="cfg-tipo-geracao" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Quantidade de Modelos (Versões)
+                Distribuição dos Modelos
               </label>
               <select
                 id="cfg-tipo-geracao"
@@ -304,6 +317,27 @@ export function ExamGeneratorTab({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="cfg-qtd-alunos" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Qtd. de Alunos (Cópias para Imprimir)
+              </label>
+              <input
+                id="cfg-qtd-alunos"
+                type="number"
+                min={1}
+                max={100}
+                value={config.qtdAlunos}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  onChangeConfig((prev) => ({
+                    ...prev,
+                    qtdAlunos: Number.isNaN(val) ? 1 : Math.max(1, Math.min(100, val)),
+                  }));
+                }}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono font-bold tabular-nums text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+              />
             </div>
           </div>
 
@@ -360,7 +394,7 @@ export function ExamGeneratorTab({
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
           >
             <Shuffle className="w-4 h-4" />
-            <span>Sortear e Montar Avaliação</span>
+            <span>Sortear e Montar Lote</span>
           </button>
 
           {versions.length > 0 && (
@@ -368,10 +402,10 @@ export function ExamGeneratorTab({
               <button
                 type="button"
                 onClick={() => triggerIsolatedPrint('prova')}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap tabular-nums"
               >
                 <Printer className="w-4 h-4" />
-                <span>Imprimir Provas dos Alunos</span>
+                <span>Imprimir {totalCopies} Provas dos Alunos</span>
               </button>
 
               <button
@@ -380,7 +414,7 @@ export function ExamGeneratorTab({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
               >
                 <KeyRound className="w-4 h-4" />
-                <span>Imprimir Folha de Gabaritos (Professor)</span>
+                <span>Imprimir Folha de Gabaritos (1 Cópia)</span>
               </button>
             </>
           )}
@@ -396,10 +430,10 @@ export function ExamGeneratorTab({
             </div>
             <div className="max-w-md mx-auto space-y-1.5">
               <h2 className="text-base font-semibold text-slate-900">
-                Nenhuma avaliação montada ainda
+                Nenhum lote montado ainda
               </h2>
               <p className="text-sm text-slate-600">
-                Escolha o conteúdo e a quantidade de modelos ao lado para gerar as provas e o gabarito unificado.
+                Defina o conteúdo, a distribuição dos modelos e a quantidade de alunos ao lado para montar o lote de impressão.
               </p>
             </div>
             <button
@@ -409,7 +443,7 @@ export function ExamGeneratorTab({
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
             >
               <Shuffle className="w-4 h-4" />
-              <span>Montar Avaliação Agora</span>
+              <span>Montar Lote Agora</span>
             </button>
           </div>
         ) : (
@@ -417,16 +451,12 @@ export function ExamGeneratorTab({
             <div className="no-print bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs text-slate-600 tabular-nums">
                 <span className="font-semibold text-slate-900">
-                  {versions.length > 1 ? 'Kit Provas A, B e C' : versions[0].modelo}
+                  {totalCopies} {totalCopies === 1 ? 'prova no lote' : 'provas no lote'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{totalQuestoes} questões</span>
+                <span>{totalQuestoes} questões cada</span>
                 <span aria-hidden="true">·</span>
-                <span>
-                  {versions.length > 1
-                    ? `${versions.length} cadernos + gabarito unificado`
-                    : '1 caderno + gabarito'}
-                </span>
+                <span>{versions.length > 1 ? 'Intercalado A, B, C' : versions[0].modelo}</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -453,10 +483,10 @@ export function ExamGeneratorTab({
                 <button
                   type="button"
                   onClick={() => triggerIsolatedPrint('prova')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-600 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-600 rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Imprimir Provas</span>
+                  <span>Imprimir {totalCopies} Provas</span>
                 </button>
 
                 <button
@@ -465,8 +495,23 @@ export function ExamGeneratorTab({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Imprimir Gabarito</span>
+                  <span>Imprimir Gabarito (1x)</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Resumo do Lote Gerado (Visível apenas na tela) */}
+            <div
+              id="aviso-lote"
+              role="status"
+              className="no-print bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl px-4 py-3 text-xs leading-relaxed flex items-start gap-2.5"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="tabular-nums">
+                <strong>Lote pronto para impressão!</strong> Foram preparadas{' '}
+                <strong>{totalCopies}</strong>{' '}
+                {totalCopies === 1 ? 'prova' : 'provas'} ({batchSummary}) com quebra de página frente e verso. Ao clicar em{' '}
+                <em>Imprimir {totalCopies} Provas dos Alunos</em>, cada caderno iniciará sempre na frente de uma nova folha A4.
               </div>
             </div>
 
