@@ -76,7 +76,7 @@ export function QuestionBankTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {isSignedIn && questions.length < 25 && (
+            {isSignedIn && questions.length < 85 && (
               <button
                 type="button"
                 onClick={onImportStarters}
@@ -88,8 +88,8 @@ export function QuestionBankTab({
                   {isImportingStarters
                     ? 'Importando...'
                     : hasCloudQuestions
-                      ? 'Importar mais Questões Modelo (lote de 10)'
-                      : 'Importar 10 Questões Modelo para Nuvem'}
+                      ? 'Importar mais Questões Modelo (lote de 25)'
+                      : 'Importar 25 Questões Modelo para Nuvem'}
                 </span>
               </button>
             )}

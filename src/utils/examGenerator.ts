@@ -49,64 +49,75 @@ export interface ExamKitResult {
 
 function selectBaseQuestions(
   pool: Question[],
-  config: Pick<ExamConfig, 'modoMontagem' | 'disciplina' | 'qtd'>,
+  config: Pick<ExamConfig, 'disciplinasSelecionadas' | 'formatoProva'>,
 ): { selected: Question[]; warning: string | null } {
-  const mode = config.modoMontagem;
+  const orderedDisciplinas: string[] = DISCIPLINAS.filter((d) =>
+    config.disciplinasSelecionadas.includes(d),
+  );
 
-  if (mode === '20_MISTA' || mode === '25_COMPLETA') {
-    const perSubject = mode === '20_MISTA' ? 4 : 5;
-    const selected: Question[] = [];
-    const shortSubjects: string[] = [];
-
-    for (const disc of DISCIPLINAS) {
-      const subjectPool = shuffleArray(pool.filter((q) => q.disciplina === disc));
-      const picked = subjectPool.slice(0, perSubject);
-      if (picked.length < perSubject) {
-        shortSubjects.push(`${disc} (${picked.length}/${perSubject})`);
-      }
-      selected.push(...picked);
+  for (const d of config.disciplinasSelecionadas) {
+    if (!orderedDisciplinas.includes(d)) {
+      orderedDisciplinas.push(d);
     }
-
-    const warning =
-      shortSubjects.length > 0
-        ? `Algumas matérias possuem menos questões que o padrão: ${shortSubjects.join(', ')}.`
-        : null;
-
-    return { selected, warning };
   }
 
-  if (mode === 'PERSONALIZADO') {
-    const filtered =
-      config.disciplina === 'TODAS'
-        ? pool
-        : pool.filter((q) => q.disciplina === config.disciplina);
-    const selected = shuffleArray(filtered).slice(
-      0,
-      Math.min(config.qtd, filtered.length),
-    );
+  if (orderedDisciplinas.length === 0) {
     return {
-      selected,
-      warning:
-        selected.length < config.qtd
-          ? `Apenas ${selected.length} questões disponíveis para o filtro selecionado.`
-          : null,
+      selected: [],
+      warning: 'Selecione pelo menos uma disciplina da grade oficial para montar a avaliação.',
     };
   }
 
-  const subjectPool = shuffleArray(pool.filter((q) => q.disciplina === mode));
-  const selected = subjectPool.slice(0, Math.min(5, subjectPool.length));
-  return {
-    selected,
-    warning:
-      selected.length < 5
-        ? `A matéria "${mode}" possui atualmente ${selected.length} de 5 questões cadastradas.`
-        : null,
-  };
+  const targetCount = config.formatoProva === 10 ? 10 : 20;
+
+  // Embaralha a ordem das disciplinas para distribuir de forma justa caso haja sobra/resto
+  const roundRobinDisciplinas = shuffleArray(orderedDisciplinas);
+  const buckets = new Map<string, Question[]>();
+
+  for (const disc of roundRobinDisciplinas) {
+    buckets.set(disc, shuffleArray(pool.filter((q) => q.disciplina === disc)));
+  }
+
+  const picked: Question[] = [];
+  let addedInPass = true;
+
+  while (picked.length < targetCount && addedInPass) {
+    addedInPass = false;
+    for (const disc of roundRobinDisciplinas) {
+      if (picked.length >= targetCount) break;
+      const list = buckets.get(disc);
+      if (list && list.length > 0) {
+        const next = list.shift();
+        if (next) {
+          picked.push(next);
+          addedInPass = true;
+        }
+      }
+    }
+  }
+
+  // Na Prova Tipo A, mantém as questões agrupadas na ordem oficial das disciplinas marcadas
+  const discOrderIndex = new Map(orderedDisciplinas.map((d, idx) => [d, idx]));
+  const selected = [...picked].sort(
+    (a, b) => (discOrderIndex.get(a.disciplina) ?? 999) - (discOrderIndex.get(b.disciplina) ?? 999),
+  );
+
+  const warning =
+    selected.length === 0
+      ? 'Nenhuma questão encontrada no banco para as disciplinas selecionadas.'
+      : selected.length < targetCount
+        ? `As disciplinas selecionadas possuem atualmente ${selected.length} de ${targetCount} questões no banco. Marque mais disciplinas ou cadastre novas questões.`
+        : null;
+
+  return { selected, warning };
 }
 
 export function buildExamKit(
   pool: Question[],
-  config: Pick<ExamConfig, 'modoMontagem' | 'tipoGeracao' | 'disciplina' | 'qtd' | 'embaralhar'>,
+  config: Pick<
+    ExamConfig,
+    'disciplinasSelecionadas' | 'formatoProva' | 'tipoGeracao' | 'embaralhar'
+  >,
 ): ExamKitResult {
   const { selected, warning } = selectBaseQuestions(pool, config);
   if (selected.length === 0) {
@@ -116,7 +127,6 @@ export function buildExamKit(
   if (config.tipoGeracao === 'KIT_ABC') {
     const modelNames = ['PROVA TIPO A', 'PROVA TIPO B', 'PROVA TIPO C'];
     const versions: ExamVersion[] = modelNames.map((modelo, versionIndex) => {
-      // Para o Tipo A mantém a ordem base; para B e C embaralha a ordem das questões e as alternativas
       const orderedQuestions = versionIndex === 0 ? selected : shuffleArray(selected);
       return {
         modelo,

@@ -12,7 +12,7 @@ import {
   LIMITS,
   type ExamConfig,
   type ExamVersion,
-  type ModoMontagem,
+  type FormatoProva,
   type Question,
   type TipoGeracao,
 } from '../types';
@@ -32,39 +32,9 @@ interface ExamGeneratorTabProps {
   onRequestSignIn: () => void;
 }
 
-const MODO_OPTIONS: { value: ModoMontagem; label: string }[] = [
-  {
-    value: '20_MISTA',
-    label: 'Prova Geral (20 questões: 4 de cada matéria)',
-  },
-  {
-    value: '25_COMPLETA',
-    label: 'Prova Completa (25 questões: 5 de cada matéria)',
-  },
-  {
-    value: 'Legislação Aplicada',
-    label: 'Apenas Legislação Aplicada (5 questões)',
-  },
-  {
-    value: 'Armamento e Tiro',
-    label: 'Apenas Armamento e Tiro (5 questões)',
-  },
-  {
-    value: 'Primeiros Socorros e Incêndio',
-    label: 'Apenas Primeiros Socorros e Incêndio (5 questões)',
-  },
-  {
-    value: 'Noções de Segurança Privada',
-    label: 'Apenas Noções de Segurança Privada (5 questões)',
-  },
-  {
-    value: 'Uso Progressivo da Força e Direitos Humanos',
-    label: 'Apenas Uso da Força e Dir. Humanos (5 questões)',
-  },
-  {
-    value: 'PERSONALIZADO',
-    label: 'Modo Personalizado (escolher matéria e qtd.)',
-  },
+const FORMATO_PROVA_OPTIONS: { value: FormatoProva; label: string }[] = [
+  { value: 10, label: '10 Questões (1,0 ponto cada = 10,0 pts)' },
+  { value: 20, label: '20 Questões (0,5 ponto cada = 10,0 pts)' },
 ];
 
 const TIPO_GERACAO_OPTIONS: { value: TipoGeracao; label: string }[] = [
@@ -116,6 +86,12 @@ function formatBatchSummary(versions: ExamVersion[], totalCopies: number): strin
   return counts.join(', ');
 }
 
+function buildDisciplinaLabel(selected: string[]): string {
+  if (selected.length === 0) return 'Nenhuma selecionada';
+  if (selected.length === 1) return selected[0].slice(0, LIMITS.DISCIPLINA_MAX);
+  return `Grade Oficial (${selected.length} matérias)`;
+}
+
 export function ExamGeneratorTab({
   config,
   onChangeConfig,
@@ -129,44 +105,66 @@ export function ExamGeneratorTab({
   isSignedIn,
   onRequestSignIn,
 }: ExamGeneratorTabProps) {
-  const availableCount =
-    config.modoMontagem === '20_MISTA' || config.modoMontagem === '25_COMPLETA'
-      ? questionPool.length
-      : config.modoMontagem === 'PERSONALIZADO'
-        ? config.disciplina === 'TODAS'
-          ? questionPool.length
-          : questionPool.filter((q) => q.disciplina === config.disciplina).length
-        : questionPool.filter((q) => q.disciplina === config.modoMontagem).length;
+  const countsByDisciplina = questionPool.reduce<Record<string, number>>((acc, q) => {
+    acc[q.disciplina] = (acc[q.disciplina] || 0) + 1;
+    return acc;
+  }, {});
+
+  const selectedCount = config.disciplinasSelecionadas.length;
+  const availableForSelected = config.disciplinasSelecionadas.reduce(
+    (sum, disc) => sum + (countsByDisciplina[disc] || 0),
+    0,
+  );
 
   const totalQuestoes = versions[0]?.questions.length ?? 0;
   const totalCopies = Math.max(1, Math.min(100, config.qtdAlunos || 1));
   const batchSummary = formatBatchSummary(versions, totalCopies);
+  const pesoLabel =
+    totalQuestoes === 10
+      ? '1,0 pt cada = 10,0 pts'
+      : totalQuestoes === 20
+        ? '0,5 pt cada = 10,0 pts'
+        : totalQuestoes > 0
+          ? `${(10 / totalQuestoes).toFixed(2).replace('.', ',')} pt cada = 10,0 pts`
+          : '';
 
-  const handleModeChange = (modo: ModoMontagem) => {
+  const handleToggleDisciplina = (disc: string) => {
     onChangeConfig((prev) => {
-      if (modo === '20_MISTA') {
-        return { ...prev, modoMontagem: modo, disciplina: 'TODAS', qtd: 20 };
-      }
-      if (modo === '25_COMPLETA') {
-        return { ...prev, modoMontagem: modo, disciplina: 'TODAS', qtd: 25 };
-      }
-      if (modo === 'PERSONALIZADO') {
-        return { ...prev, modoMontagem: modo };
-      }
-      return { ...prev, modoMontagem: modo, disciplina: modo, qtd: 5 };
+      const exists = prev.disciplinasSelecionadas.includes(disc);
+      const nextSelected = exists
+        ? prev.disciplinasSelecionadas.filter((d) => d !== disc)
+        : [...prev.disciplinasSelecionadas, disc];
+      return {
+        ...prev,
+        disciplinasSelecionadas: nextSelected,
+        disciplina: buildDisciplinaLabel(nextSelected),
+        qtd: prev.formatoProva,
+      };
+    });
+  };
+
+  const handleSelectAllDisciplinas = (selectAll: boolean) => {
+    onChangeConfig((prev) => {
+      const nextSelected = selectAll ? [...DISCIPLINAS] : [];
+      return {
+        ...prev,
+        disciplinasSelecionadas: nextSelected,
+        disciplina: buildDisciplinaLabel(nextSelected),
+        qtd: prev.formatoProva,
+      };
     });
   };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Painel de Configuração (Oculto na impressão) */}
-      <aside className="no-print lg:col-span-4 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <aside className="no-print lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
         <div className="border-b border-slate-100 pb-3">
           <h1 className="text-lg font-semibold text-slate-900 text-balance">
             Configurar Avaliação e Lote
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Lei nº 14.967/24 · Decreto nº 13.012/26 · Portarias 22 a 26/2026 PF.
+            Grade Oficial (17 Disciplinas) · Lei 14.967/24 · Decreto 13.012/26 · Portaria 22/2026 PF.
           </p>
         </div>
 
@@ -187,56 +185,125 @@ export function ExamGeneratorTab({
             />
           </div>
 
-          <div>
-            <label htmlFor="cfg-turma" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Curso / Turma (Conforme Portaria 22/2026)
-            </label>
-            <input
-              id="cfg-turma"
-              type="text"
-              maxLength={LIMITS.TURMA_MAX}
-              value={config.turma}
-              onChange={(e) =>
-                onChangeConfig((prev) => ({ ...prev, turma: e.target.value }))
-              }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="cfg-instrutor" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Instrutor Credenciado
-            </label>
-            <input
-              id="cfg-instrutor"
-              type="text"
-              maxLength={LIMITS.INSTRUTOR_MAX}
-              placeholder="Nome do Professor"
-              value={config.instrutor}
-              onChange={(e) =>
-                onChangeConfig((prev) => ({ ...prev, instrutor: e.target.value }))
-              }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
-            />
-          </div>
-
-          <div className="pt-2 border-t border-slate-100 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="cfg-modo" className="block text-xs font-semibold text-slate-700">
-                  Conteúdo da Avaliação
-                </label>
-                <span className="text-xs text-slate-500 tabular-nums">
-                  {availableCount} no banco
+              <label htmlFor="cfg-turma" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Curso / Turma
+              </label>
+              <input
+                id="cfg-turma"
+                type="text"
+                maxLength={LIMITS.TURMA_MAX}
+                value={config.turma}
+                onChange={(e) =>
+                  onChangeConfig((prev) => ({ ...prev, turma: e.target.value }))
+                }
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="cfg-instrutor" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Instrutor Credenciado
+              </label>
+              <input
+                id="cfg-instrutor"
+                type="text"
+                maxLength={LIMITS.INSTRUTOR_MAX}
+                placeholder="Nome do Professor"
+                value={config.instrutor}
+                onChange={(e) =>
+                  onChangeConfig((prev) => ({ ...prev, instrutor: e.target.value }))
+                }
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+              />
+            </div>
+          </div>
+
+          {/* 1. SELEÇÃO DAS 17 DISCIPLINAS OFICIAIS */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="block text-xs font-bold text-slate-900">
+                  1. Selecione as Disciplinas que entrarão na prova
+                </span>
+                <span className="text-[11px] text-slate-600 tabular-nums">
+                  {selectedCount} de {DISCIPLINAS.length} marcadas · Prova de {config.formatoProva} questões ({config.formatoProva === 10 ? '1,0 pt/questão' : '0,5 pt/questão'})
                 </span>
               </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSelectAllDisciplinas(true)}
+                  className="text-[11px] font-semibold text-slate-800 bg-slate-200 hover:bg-slate-300 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap"
+                >
+                  Marcar Todas ({DISCIPLINAS.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectAllDisciplinas(false)}
+                  className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap"
+                >
+                  Desmarcar Todas
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1">
+              {DISCIPLINAS.map((disc) => {
+                const checked = config.disciplinasSelecionadas.includes(disc);
+                const countInBank = countsByDisciplina[disc] || 0;
+                return (
+                  <label
+                    key={disc}
+                    className={`flex items-start gap-2 p-2 rounded-lg border text-xs cursor-pointer select-none transition-colors ${
+                      checked
+                        ? 'bg-amber-50/70 border-amber-300 text-slate-900'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100/70'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleToggleDisciplina(disc)}
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-amber-600 shrink-0"
+                    />
+                    <span className="flex-1 min-w-0 leading-snug font-medium">
+                      {disc}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono tabular-nums shrink-0 mt-0.5 ${
+                        countInBank > 0 ? 'text-slate-500' : 'text-red-600 font-semibold'
+                      }`}
+                      title={`${countInBank} questões no banco`}
+                    >
+                      ({countInBank})
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-3.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div>
+              <label htmlFor="cfg-formato-prova" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                2. Tamanho da Prova e Peso das Questões
+              </label>
               <select
-                id="cfg-modo"
-                value={config.modoMontagem}
-                onChange={(e) => handleModeChange(e.target.value as ModoMontagem)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+                id="cfg-formato-prova"
+                value={config.formatoProva}
+                onChange={(e) => {
+                  const nextFormato: FormatoProva = parseInt(e.target.value, 10) === 10 ? 10 : 20;
+                  onChangeConfig((prev) => ({
+                    ...prev,
+                    formatoProva: nextFormato,
+                    qtd: nextFormato,
+                  }));
+                }}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
               >
-                {MODO_OPTIONS.map((opt) => (
+                {FORMATO_PROVA_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -244,57 +311,9 @@ export function ExamGeneratorTab({
               </select>
             </div>
 
-            {config.modoMontagem === 'PERSONALIZADO' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                <div className="sm:col-span-2">
-                  <label htmlFor="cfg-disciplina" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Disciplina
-                  </label>
-                  <select
-                    id="cfg-disciplina"
-                    value={config.disciplina}
-                    onChange={(e) =>
-                      onChangeConfig((prev) => ({ ...prev, disciplina: e.target.value }))
-                    }
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
-                  >
-                    <option value="TODAS">Todas (Mista)</option>
-                    {DISCIPLINAS.map((disc) => (
-                      <option key={disc} value={disc}>
-                        {disc}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="cfg-qtd" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Qtd.
-                  </label>
-                  <input
-                    id="cfg-qtd"
-                    type="number"
-                    min={1}
-                    max={Math.min(LIMITS.MAX_QUESTOES_PROVA, Math.max(1, availableCount))}
-                    value={config.qtd}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      onChangeConfig((prev) => ({
-                        ...prev,
-                        qtd: Number.isNaN(val)
-                          ? 1
-                          : Math.max(1, Math.min(LIMITS.MAX_QUESTOES_PROVA, val)),
-                      }));
-                    }}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
-                  />
-                </div>
-              </div>
-            )}
-
             <div>
               <label htmlFor="cfg-tipo-geracao" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Distribuição dos Modelos
+                3. Distribuição dos Modelos
               </label>
               <select
                 id="cfg-tipo-geracao"
@@ -309,7 +328,7 @@ export function ExamGeneratorTab({
                         : e.target.value,
                   }))
                 }
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600"
               >
                 {TIPO_GERACAO_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -321,7 +340,7 @@ export function ExamGeneratorTab({
 
             <div>
               <label htmlFor="cfg-qtd-alunos" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Qtd. de Alunos (Cópias para Imprimir)
+                4. Qtd. de Alunos (Cópias para Imprimir)
               </label>
               <input
                 id="cfg-qtd-alunos"
@@ -341,7 +360,7 @@ export function ExamGeneratorTab({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-100 space-y-2.5">
+          <div className="pt-1 space-y-2.5">
             <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -390,12 +409,18 @@ export function ExamGeneratorTab({
           <button
             type="button"
             onClick={onGenerateExam}
-            disabled={availableCount === 0}
+            disabled={selectedCount === 0 || availableForSelected === 0}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
           >
             <Shuffle className="w-4 h-4" />
             <span>Sortear e Montar Lote</span>
           </button>
+
+          {selectedCount === 0 && (
+            <p className="text-xs text-amber-800 text-center font-medium">
+              Marque ao menos 1 disciplina acima para sortear as questões.
+            </p>
+          )}
 
           {versions.length > 0 && (
             <>
@@ -422,7 +447,7 @@ export function ExamGeneratorTab({
       </aside>
 
       {/* Área de Visualização e Impressão */}
-      <section className="lg:col-span-8 space-y-4">
+      <section className="lg:col-span-7 space-y-4">
         {versions.length === 0 ? (
           <div className="no-print bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
             <div className="mx-auto w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
@@ -433,13 +458,13 @@ export function ExamGeneratorTab({
                 Nenhum lote montado ainda
               </h2>
               <p className="text-sm text-slate-600">
-                Defina o conteúdo, a distribuição dos modelos e a quantidade de alunos ao lado para montar o lote de impressão.
+                Marque as disciplinas desejadas da grade oficial, escolha a quantidade por matéria e monte o lote de impressão.
               </p>
             </div>
             <button
               type="button"
               onClick={onGenerateExam}
-              disabled={availableCount === 0}
+              disabled={selectedCount === 0 || availableForSelected === 0}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
             >
               <Shuffle className="w-4 h-4" />
@@ -449,12 +474,12 @@ export function ExamGeneratorTab({
         ) : (
           <>
             <div className="no-print bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-600 tabular-nums">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
                 <span className="font-semibold text-slate-900">
                   {totalCopies} {totalCopies === 1 ? 'prova no lote' : 'provas no lote'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{totalQuestoes} questões cada</span>
+                <span>{totalQuestoes} questões ({pesoLabel})</span>
                 <span aria-hidden="true">·</span>
                 <span>{versions.length > 1 ? 'Intercalado A, B, C' : versions[0].modelo}</span>
               </div>
@@ -508,10 +533,10 @@ export function ExamGeneratorTab({
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
               <div className="tabular-nums">
-                <strong>Lote pronto para impressão!</strong> Foram preparadas{' '}
+                <strong>Lote pronto para impressão!</strong> Foram geradas{' '}
                 <strong>{totalCopies}</strong>{' '}
-                {totalCopies === 1 ? 'prova' : 'provas'} ({batchSummary}) com quebra de página frente e verso. Ao clicar em{' '}
-                <em>Imprimir {totalCopies} Provas dos Alunos</em>, cada caderno iniciará sempre na frente de uma nova folha A4.
+                {totalCopies === 1 ? 'prova' : 'provas'} com{' '}
+                <strong>{totalQuestoes} questões</strong> ({pesoLabel}) ({batchSummary}) e quebra de página frente e verso.
               </div>
             </div>
 

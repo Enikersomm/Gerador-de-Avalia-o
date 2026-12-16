@@ -109,7 +109,7 @@ export function subscribeUserQuestions(
   onError: (err: Error) => void,
 ): () => void {
   const path = 'questions';
-  const q = query(collection(db, path), where('ownerId', '==', uid), limit(100));
+  const q = query(collection(db, path), where('ownerId', '==', uid), limit(200));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -184,7 +184,7 @@ export async function deleteQuestion(questionId: string): Promise<void> {
 }
 
 export async function importStarterBatch(uid: string, items: Question[]): Promise<number> {
-  const slice = items.slice(0, 10);
+  const slice = items.slice(0, 25);
   if (slice.length === 0) return 0;
   const path = 'questions';
   try {
@@ -311,7 +311,7 @@ export async function fetchSavedExamItems(
 ): Promise<RenderedExamQuestion[]> {
   const path = `exams/${examId}/items`;
   try {
-    const q = query(collection(db, 'exams', examId, 'items'), where('ownerId', '==', uid), limit(50));
+    const q = query(collection(db, 'exams', examId, 'items'), where('ownerId', '==', uid), limit(100));
     const snap = await getDocs(q);
     const items: RenderedExamQuestion[] = snap.docs.map((docSnap) => {
       const d = docSnap.data();
@@ -336,7 +336,7 @@ export async function deleteSavedExam(uid: string, examId: string): Promise<void
   const path = `exams/${examId}`;
   try {
     const itemsSnap = await getDocs(
-      query(collection(db, 'exams', examId, 'items'), where('ownerId', '==', uid), limit(50)),
+      query(collection(db, 'exams', examId, 'items'), where('ownerId', '==', uid), limit(100)),
     );
     const batch = writeBatch(db);
     itemsSnap.docs.forEach((itemDoc) => {

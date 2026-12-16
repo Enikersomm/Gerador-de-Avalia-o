@@ -95,7 +95,7 @@ service cloud.firestore {
         && data.modelo is string && data.modelo.size() >= 2 && data.modelo.size() <= 60
         && data.embaralhada is bool
         && data.incluirCartaoResposta is bool
-        && data.questoesCount is int && data.questoesCount >= 1 && data.questoesCount <= 50
+        && data.questoesCount is int && data.questoesCount >= 1 && data.questoesCount <= 100
         && data.createdAt is timestamp;
     }
 
@@ -110,7 +110,7 @@ service cloud.firestore {
         ])
         && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
         && data.examId is string && data.examId == examId && isValidId(data.examId)
-        && data.ordem is int && data.ordem >= 1 && data.ordem <= 50
+        && data.ordem is int && data.ordem >= 1 && data.ordem <= 100
         && data.disciplina is string && data.disciplina.size() >= 2 && data.disciplina.size() <= 80
         && data.enunciado is string && data.enunciado.size() >= 5 && data.enunciado.size() <= 2000
         && isValidAlternativas(data.alternativas)

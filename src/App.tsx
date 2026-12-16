@@ -23,14 +23,16 @@ import {
   updateQuestion,
   upsertUserProfile,
 } from './services/firestoreService';
-import type {
-  ExamConfig,
-  ExamVersion,
-  Question,
-  QuestionInput,
-  SavedExam,
-  TabId,
-  TipoGeracao,
+import {
+  DEFAULT_DISCIPLINAS_SELECIONADAS,
+  DISCIPLINAS,
+  type ExamConfig,
+  type ExamVersion,
+  type Question,
+  type QuestionInput,
+  type SavedExam,
+  type TabId,
+  type TipoGeracao,
 } from './types';
 import { buildExamKit } from './utils/examGenerator';
 
@@ -38,9 +40,10 @@ const DEFAULT_CONFIG: ExamConfig = {
   escola: 'ESCOLA DE FORMAÇÃO DE PROFISSIONAIS DE SEGURANÇA PRIVADA',
   turma: 'Formação de Vigilante (CFVG) - Turma 01/2026',
   instrutor: '',
-  modoMontagem: '20_MISTA',
+  disciplinasSelecionadas: DEFAULT_DISCIPLINAS_SELECIONADAS,
+  formatoProva: 20,
   tipoGeracao: 'KIT_ABC',
-  disciplina: 'TODAS',
+  disciplina: 'Grade Oficial (4 matérias)',
   qtd: 20,
   qtdAlunos: 15,
   modelo: 'KIT A, B e C',
@@ -299,7 +302,7 @@ function AppContent() {
         (q) => !existingStatements.has(q.enunciado.trim().toLowerCase()),
       );
       if (remaining.length > 0) {
-        await importStarterBatch(uid, remaining.slice(0, 10));
+        await importStarterBatch(uid, remaining.slice(0, 25));
       }
     } catch (err) {
       setBannerError(
@@ -322,12 +325,23 @@ function AppContent() {
         ? exam.modelo
         : 'PROVA TIPO A';
 
+    const uniqueDisciplinas = Array.from(
+      new Set(items.map((item) => item.disciplina).filter(Boolean)),
+    );
+    const disciplinasSelecionadas =
+      uniqueDisciplinas.length > 0
+        ? uniqueDisciplinas
+        : DISCIPLINAS.includes(exam.disciplina as (typeof DISCIPLINAS)[number])
+          ? [exam.disciplina]
+          : DEFAULT_DISCIPLINAS_SELECIONADAS;
+
     setConfig((prev) => ({
       ...prev,
       escola: exam.escola,
       turma: exam.turma,
       instrutor: exam.instrutor,
-      modoMontagem: 'PERSONALIZADO',
+      disciplinasSelecionadas,
+      formatoProva: (items.length || exam.questoesCount) <= 10 ? 10 : 20,
       tipoGeracao,
       disciplina: exam.disciplina,
       qtd: items.length || exam.questoesCount,

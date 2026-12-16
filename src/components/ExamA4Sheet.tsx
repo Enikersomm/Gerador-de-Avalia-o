@@ -16,6 +16,14 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
   const turmaOut = config.turma.trim() || 'Formação de Vigilante (CFVG)';
   const instrutorOut = config.instrutor.trim() || '_______________________________';
   const questoesCount = versions[0]?.questions.length ?? 0;
+  const valorQuestao =
+    questoesCount === 10
+      ? '1,0 ponto cada'
+      : questoesCount === 20
+        ? '0,5 ponto cada'
+        : questoesCount > 0
+          ? `${(10 / questoesCount).toFixed(2).replace('.', ',')} pts cada`
+          : '—';
   const totalCopies = Math.max(1, Math.min(100, config.qtdAlunos || 1));
 
   const copies = useMemo(() => {
@@ -76,16 +84,13 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
                       {escolaOut}
                     </h2>
                     <p className="text-xs sm:text-sm text-black mt-0.5">{turmaOut}</p>
-                    <p className="text-xs text-neutral-700 mt-0.5">
-                      {config.modoMontagem === '20_MISTA'
-                        ? 'Avaliação Geral — 20 Questões (4 por Matéria)'
-                        : config.modoMontagem === '25_COMPLETA'
-                          ? 'Avaliação Completa — 25 Questões (5 por Matéria)'
-                          : `Disciplina: ${
-                              config.disciplina === 'TODAS'
-                                ? 'Avaliação Integrada (Mista)'
-                                : config.disciplina
-                            }`}
+                    <p className="text-xs text-neutral-700 mt-0.5 tabular-nums">
+                      {config.disciplinasSelecionadas.length === 1
+                        ? `Disciplina: ${config.disciplinasSelecionadas[0]}`
+                        : config.disciplinasSelecionadas.length > 1
+                          ? `Avaliação Mista (${config.disciplinasSelecionadas.length} Disciplinas)`
+                          : `Disciplina: ${config.disciplina}`}{' '}
+                      · {questoesCount} questões ({valorQuestao} = 10,0 pts)
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -109,7 +114,7 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
                     <strong>Instrutor(a):</strong> <span>{instrutorOut}</span>
                   </div>
                   <div className="sm:col-span-4">
-                    <strong>Nota:</strong> _____________
+                    <strong>Nota:</strong> _________ / 10,0
                   </div>
                 </div>
               </div>
@@ -200,8 +205,8 @@ export function ExamA4Sheet({ config, versions }: ExamA4SheetProps) {
             <h3 className="font-bold text-lg uppercase text-center border-b-2 border-black pb-2 mb-2">
               GABARITO OFICIAL DO INSTRUTOR
             </h3>
-            <p className="text-xs text-center text-neutral-800 font-semibold mb-6">
-              {escolaOut} · {turmaOut} · Instrutor(a): {config.instrutor.trim() || 'Não informado'} · {questoesCount} questões por caderno
+            <p className="text-xs text-center text-neutral-800 font-semibold mb-6 tabular-nums">
+              {escolaOut} · {turmaOut} · Instrutor(a): {config.instrutor.trim() || 'Não informado'} · {questoesCount} questões ({valorQuestao} = 10,0 pts)
             </p>
 
             <div

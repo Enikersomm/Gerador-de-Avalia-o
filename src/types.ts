@@ -1,12 +1,31 @@
 export const DISCIPLINAS = [
-  'Legislação Aplicada',
-  'Armamento e Tiro',
-  'Primeiros Socorros e Incêndio',
   'Noções de Segurança Privada',
-  'Uso Progressivo da Força e Direitos Humanos',
+  'Legislação Aplicada',
+  'Direitos Humanos',
+  'Relações Humanas no Trabalho',
+  'Sistema de Segurança Pública e Crime Organizado',
+  'Prevenção e Combate a Incêndio',
+  'Primeiros Socorros',
+  'Educação Física',
+  'Defesa Pessoal',
+  'Armamento e Tiro',
+  'Vigilância',
+  'Radiocomunicação',
+  'Noções de Segurança Eletrônica',
+  'Noções de Criminalística e Técnicas de Entrevista',
+  'Uso Progressivo da Força',
+  'Gerenciamento de Crises',
+  'Armas de Menor Potencial Ofensivo',
 ] as const;
 
 export type Disciplina = (typeof DISCIPLINAS)[number];
+
+export const DEFAULT_DISCIPLINAS_SELECIONADAS: string[] = [
+  'Noções de Segurança Privada',
+  'Legislação Aplicada',
+  'Armamento e Tiro',
+  'Primeiros Socorros',
+];
 
 export const DIFICULDADES = ['Básico', 'Intermediário', 'Avançado'] as const;
 export type Dificuldade = (typeof DIFICULDADES)[number];
@@ -20,16 +39,6 @@ export const MODELOS_PROVA = [
 export type ModeloProva = (typeof MODELOS_PROVA)[number];
 
 export type TipoGeracao = 'KIT_ABC' | ModeloProva;
-
-export type ModoMontagem =
-  | '20_MISTA'
-  | '25_COMPLETA'
-  | 'Legislação Aplicada'
-  | 'Armamento e Tiro'
-  | 'Primeiros Socorros e Incêndio'
-  | 'Noções de Segurança Privada'
-  | 'Uso Progressivo da Força e Direitos Humanos'
-  | 'PERSONALIZADO';
 
 export type TabId = 'gerar' | 'cadastrar' | 'banco' | 'historico';
 
@@ -46,7 +55,7 @@ export const LIMITS = {
   ALTERNATIVA_MIN: 1,
   ALTERNATIVA_MAX: 500,
   JUSTIFICATIVA_MAX: 1000,
-  MAX_QUESTOES_PROVA: 50,
+  MAX_QUESTOES_PROVA: 100,
 } as const;
 
 export interface Question {
@@ -72,11 +81,14 @@ export interface QuestionInput {
   justificativa: string;
 }
 
+export type FormatoProva = 10 | 20;
+
 export interface ExamConfig {
   escola: string;
   turma: string;
   instrutor: string;
-  modoMontagem: ModoMontagem;
+  disciplinasSelecionadas: string[];
+  formatoProva: FormatoProva;
   tipoGeracao: TipoGeracao;
   disciplina: string;
   qtd: number;

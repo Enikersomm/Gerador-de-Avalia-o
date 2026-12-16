@@ -174,6 +174,9 @@ export function QuestionFormTab({
               onChange={(e) => setDisciplina(e.target.value)}
               className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
             >
+              {!DISCIPLINAS.includes(disciplina as (typeof DISCIPLINAS)[number]) && (
+                <option value={disciplina}>{disciplina}</option>
+              )}
               {DISCIPLINAS.map((disc) => (
                 <option key={disc} value={disc}>
                   {disc}
