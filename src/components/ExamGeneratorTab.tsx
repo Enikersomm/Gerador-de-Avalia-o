@@ -6,8 +6,10 @@ import {
   FileText,
   FolderUp,
   KeyRound,
+  Loader2,
   Printer,
   Shuffle,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -27,7 +29,9 @@ interface ExamGeneratorTabProps {
   questionPool: Question[];
   versions: ExamVersion[];
   generationWarning: string | null;
-  onGenerateExam: () => void;
+  aiFeedback: string | null;
+  isGeneratingExam: boolean;
+  onGenerateExam: () => Promise<void> | void;
   onSaveExam: () => Promise<void>;
   isSavingExam: boolean;
   saveFeedback: string | null;
@@ -131,6 +135,8 @@ export function ExamGeneratorTab({
   questionPool,
   versions,
   generationWarning,
+  aiFeedback,
+  isGeneratingExam,
   onGenerateExam,
   onSaveExam,
   isSavingExam,
@@ -518,17 +524,32 @@ export function ExamGeneratorTab({
           <button
             type="button"
             onClick={onGenerateExam}
-            disabled={selectedCount === 0 || availableForSelected === 0}
+            disabled={selectedCount === 0 || isGeneratingExam}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
           >
-            <Shuffle className="w-4 h-4" />
-            <span>Sortear e Montar Lote</span>
+            {isGeneratingExam ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Gerando questões inéditas...</span>
+              </>
+            ) : (
+              <>
+                <Shuffle className="w-4 h-4" />
+                <span>Sortear e Montar Lote</span>
+              </>
+            )}
           </button>
 
-          {selectedCount === 0 && (
+          {selectedCount === 0 ? (
             <p className="text-xs text-amber-800 text-center font-medium">
               Marque ao menos 1 disciplina acima para sortear as questões.
             </p>
+          ) : (
+            availableForSelected < config.formatoProva && (
+              <p className="text-[11px] text-slate-600 text-center leading-snug">
+                O banco possui {availableForSelected} de {config.formatoProva} questões nas matérias marcadas. As {config.formatoProva - availableForSelected} restantes serão geradas automaticamente com IA ao montar.
+              </p>
+            )
           )}
 
           {versions.length > 0 && (
@@ -567,17 +588,26 @@ export function ExamGeneratorTab({
                 Nenhum lote montado ainda
               </h2>
               <p className="text-sm text-slate-600">
-                Marque as disciplinas desejadas da grade oficial, escolha a quantidade por matéria e monte o lote de impressão.
+                Marque as disciplinas desejadas da grade oficial, escolha o tamanho da prova (10 ou 20 questões) e monte o lote de impressão.
               </p>
             </div>
             <button
               type="button"
               onClick={onGenerateExam}
-              disabled={selectedCount === 0 || availableForSelected === 0}
+              disabled={selectedCount === 0 || isGeneratingExam}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
             >
-              <Shuffle className="w-4 h-4" />
-              <span>Montar Lote Agora</span>
+              {isGeneratingExam ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Gerando questões inéditas...</span>
+                </>
+              ) : (
+                <>
+                  <Shuffle className="w-4 h-4" />
+                  <span>Montar Lote Agora</span>
+                </>
+              )}
             </button>
           </div>
         ) : (
@@ -648,6 +678,16 @@ export function ExamGeneratorTab({
                 <strong>{totalQuestoes} questões</strong> ({pesoLabel}) ({batchSummary}) e quebra de página frente e verso.
               </div>
             </div>
+
+            {aiFeedback && (
+              <div
+                role="status"
+                className="no-print bg-blue-50 border border-blue-200 text-blue-950 rounded-lg px-4 py-2.5 text-xs font-medium flex items-center gap-2"
+              >
+                <Sparkles className="w-4 h-4 text-blue-700 shrink-0" />
+                <span>{aiFeedback}</span>
+              </div>
+            )}
 
             {generationWarning && (
               <div

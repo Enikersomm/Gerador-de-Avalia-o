@@ -13,6 +13,7 @@ interface QuestionBankTabProps {
   onImportStarters: () => Promise<void>;
   isImportingStarters: boolean;
   hasCloudQuestions: boolean;
+  canImportStarters: boolean;
 }
 
 export function QuestionBankTab({
@@ -25,6 +26,7 @@ export function QuestionBankTab({
   onImportStarters,
   isImportingStarters,
   hasCloudQuestions,
+  canImportStarters,
 }: QuestionBankTabProps) {
   const [search, setSearch] = useState('');
   const [disciplinaFilter, setDisciplinaFilter] = useState('TODAS');
@@ -76,7 +78,7 @@ export function QuestionBankTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {isSignedIn && questions.length < 85 && (
+            {isSignedIn && canImportStarters && (
               <button
                 type="button"
                 onClick={onImportStarters}

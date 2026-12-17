@@ -47,28 +47,40 @@ export interface ExamKitResult {
   warning: string | null;
 }
 
-function selectBaseQuestions(
-  pool: Question[],
-  config: Pick<ExamConfig, 'disciplinasSelecionadas' | 'formatoProva'>,
-): { selected: Question[]; warning: string | null } {
-  const orderedDisciplinas: string[] = DISCIPLINAS.filter((d) =>
-    config.disciplinasSelecionadas.includes(d),
-  );
+export interface BaseSelectionResult {
+  selected: Question[];
+  orderedDisciplinas: string[];
+  targetCount: number;
+  missingCount: number;
+  warning: string | null;
+}
 
-  for (const d of config.disciplinasSelecionadas) {
-    if (!orderedDisciplinas.includes(d)) {
-      orderedDisciplinas.push(d);
+export function getOrderedSelectedDisciplinas(selectedDisciplinas: string[]): string[] {
+  const ordered: string[] = DISCIPLINAS.filter((d) => selectedDisciplinas.includes(d));
+  for (const d of selectedDisciplinas) {
+    if (!ordered.includes(d)) {
+      ordered.push(d);
     }
   }
+  return ordered;
+}
+
+export function selectBaseQuestions(
+  pool: Question[],
+  config: Pick<ExamConfig, 'disciplinasSelecionadas' | 'formatoProva'>,
+): BaseSelectionResult {
+  const orderedDisciplinas = getOrderedSelectedDisciplinas(config.disciplinasSelecionadas);
+  const targetCount = config.formatoProva === 10 ? 10 : 20;
 
   if (orderedDisciplinas.length === 0) {
     return {
       selected: [],
+      orderedDisciplinas: [],
+      targetCount,
+      missingCount: targetCount,
       warning: 'Selecione pelo menos uma disciplina da grade oficial para montar a avaliação.',
     };
   }
-
-  const targetCount = config.formatoProva === 10 ? 10 : 20;
 
   // Embaralha a ordem das disciplinas para distribuir de forma justa caso haja sobra/resto
   const roundRobinDisciplinas = shuffleArray(orderedDisciplinas);
@@ -96,38 +108,41 @@ function selectBaseQuestions(
     }
   }
 
-  // Na Prova Tipo A, mantém as questões agrupadas na ordem oficial das disciplinas marcadas
   const discOrderIndex = new Map(orderedDisciplinas.map((d, idx) => [d, idx]));
   const selected = [...picked].sort(
     (a, b) => (discOrderIndex.get(a.disciplina) ?? 999) - (discOrderIndex.get(b.disciplina) ?? 999),
   );
 
+  const missingCount = Math.max(0, targetCount - selected.length);
   const warning =
     selected.length === 0
       ? 'Nenhuma questão encontrada no banco para as disciplinas selecionadas.'
-      : selected.length < targetCount
-        ? `As disciplinas selecionadas possuem atualmente ${selected.length} de ${targetCount} questões no banco. Marque mais disciplinas ou cadastre novas questões.`
+      : missingCount > 0
+        ? `As disciplinas selecionadas possuem atualmente ${selected.length} de ${targetCount} questões no banco.`
         : null;
 
-  return { selected, warning };
+  return { selected, orderedDisciplinas, targetCount, missingCount, warning };
 }
 
-export function buildExamKit(
-  pool: Question[],
-  config: Pick<
-    ExamConfig,
-    'disciplinasSelecionadas' | 'formatoProva' | 'tipoGeracao' | 'embaralhar'
-  >,
+export function buildExamKitFromSelected(
+  selectedQuestions: Question[],
+  config: Pick<ExamConfig, 'disciplinasSelecionadas' | 'tipoGeracao' | 'embaralhar'>,
+  warning: string | null = null,
 ): ExamKitResult {
-  const { selected, warning } = selectBaseQuestions(pool, config);
-  if (selected.length === 0) {
+  if (selectedQuestions.length === 0) {
     return { versions: [], warning };
   }
+
+  const orderedDisciplinas = getOrderedSelectedDisciplinas(config.disciplinasSelecionadas);
+  const discOrderIndex = new Map(orderedDisciplinas.map((d, idx) => [d, idx]));
+  const sortedBase = [...selectedQuestions].sort(
+    (a, b) => (discOrderIndex.get(a.disciplina) ?? 999) - (discOrderIndex.get(b.disciplina) ?? 999),
+  );
 
   if (config.tipoGeracao === 'KIT_ABC') {
     const modelNames = ['PROVA TIPO A', 'PROVA TIPO B', 'PROVA TIPO C'];
     const versions: ExamVersion[] = modelNames.map((modelo, versionIndex) => {
-      const orderedQuestions = versionIndex === 0 ? selected : shuffleArray(selected);
+      const orderedQuestions = versionIndex === 0 ? sortedBase : shuffleArray(sortedBase);
       return {
         modelo,
         questions: mapToRendered(orderedQuestions, config.embaralhar || versionIndex > 0),
@@ -140,9 +155,20 @@ export function buildExamKit(
     versions: [
       {
         modelo: config.tipoGeracao,
-        questions: mapToRendered(selected, config.embaralhar),
+        questions: mapToRendered(sortedBase, config.embaralhar),
       },
     ],
     warning,
   };
+}
+
+export function buildExamKit(
+  pool: Question[],
+  config: Pick<
+    ExamConfig,
+    'disciplinasSelecionadas' | 'formatoProva' | 'tipoGeracao' | 'embaralhar'
+  >,
+): ExamKitResult {
+  const { selected, warning } = selectBaseQuestions(pool, config);
+  return buildExamKitFromSelected(selected, config, warning);
 }

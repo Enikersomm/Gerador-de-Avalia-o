@@ -23,6 +23,7 @@ import {
   updateQuestion,
   upsertUserProfile,
 } from './services/firestoreService';
+import { generateMissingQuestionsWithAI } from './services/geminiQuestionService';
 import {
   DEFAULT_DISCIPLINAS_SELECIONADAS,
   DISCIPLINAS,
@@ -34,7 +35,11 @@ import {
   type TabId,
   type TipoGeracao,
 } from './types';
-import { buildExamKit } from './utils/examGenerator';
+import {
+  buildExamKit,
+  buildExamKitFromSelected,
+  selectBaseQuestions,
+} from './utils/examGenerator';
 
 const LOGO_STORAGE_KEY = 'vigilante_provas_logo_escola';
 
@@ -100,6 +105,8 @@ function AppContent() {
     }
   }, [config.logoDataUrl]);
   const [generationWarning, setGenerationWarning] = useState<string | null>(null);
+  const [aiFeedback, setAiFeedback] = useState<string | null>(null);
+  const [isGeneratingExam, setIsGeneratingExam] = useState(false);
   const [isSavingExam, setIsSavingExam] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -185,11 +192,27 @@ function AppContent() {
   }, [authReady, uid]);
 
   const effectiveQuestions = useMemo(() => {
-    if (uid && cloudQuestions.length > 0) {
-      return cloudQuestions;
+    if (!uid || cloudQuestions.length === 0) {
+      return localQuestions;
     }
-    return localQuestions;
+    const cloudStatements = new Set(
+      cloudQuestions.map((q) => q.enunciado.trim().toLowerCase()),
+    );
+    const remainingLocal = localQuestions.filter(
+      (q) => !cloudStatements.has(q.enunciado.trim().toLowerCase()),
+    );
+    return [...cloudQuestions, ...remainingLocal];
   }, [uid, cloudQuestions, localQuestions]);
+
+  const canImportStarters = useMemo(() => {
+    if (!uid) return false;
+    const cloudStatements = new Set(
+      cloudQuestions.map((q) => q.enunciado.trim().toLowerCase()),
+    );
+    return STARTER_QUESTIONS.some(
+      (q) => !cloudStatements.has(q.enunciado.trim().toLowerCase()),
+    );
+  }, [uid, cloudQuestions]);
 
   const handleSignIn = async () => {
     setBannerError(null);
@@ -232,12 +255,97 @@ function AppContent() {
     }
   };
 
-  const handleGenerateExam = () => {
+  const handleGenerateExam = async () => {
     setSaveFeedback(null);
     setBannerError(null);
-    const result = buildExamKit(effectiveQuestions, config);
-    setVersions(result.versions);
-    setGenerationWarning(result.warning);
+    setAiFeedback(null);
+
+    const selection = selectBaseQuestions(effectiveQuestions, config);
+    if (selection.orderedDisciplinas.length === 0) {
+      setVersions([]);
+      setGenerationWarning(selection.warning);
+      return;
+    }
+
+    if (selection.missingCount === 0) {
+      const result = buildExamKitFromSelected(selection.selected, config, null);
+      setVersions(result.versions);
+      setGenerationWarning(result.warning);
+      return;
+    }
+
+    setIsGeneratingExam(true);
+    try {
+      const selectedDiscSet = new Set(selection.orderedDisciplinas);
+      const excludeStatements = effectiveQuestions
+        .filter((q) => selectedDiscSet.has(q.disciplina))
+        .map((q) => q.enunciado)
+        .slice(0, 60);
+
+      const generatedInputs = await generateMissingQuestionsWithAI({
+        disciplinas: selection.orderedDisciplinas,
+        count: selection.missingCount,
+        excludeStatements,
+      });
+
+      const existingKeys = new Set(
+        selection.selected.map((q) => q.enunciado.trim().toLowerCase()),
+      );
+      const now = Date.now();
+      const generatedQuestions: Question[] = [];
+
+      generatedInputs.forEach((input, idx) => {
+        const key = input.enunciado.trim().toLowerCase();
+        if (existingKeys.has(key)) return;
+        existingKeys.add(key);
+        generatedQuestions.push({
+          id: `ai-${now}-${idx}`,
+          ownerId: uid || 'local',
+          ...input,
+          isStarter: false,
+        });
+      });
+
+      if (generatedQuestions.length > 0) {
+        if (uid) {
+          try {
+            await importStarterBatch(uid, generatedQuestions);
+          } catch {
+            setLocalQuestions((prev) => [...generatedQuestions, ...prev]);
+          }
+        } else {
+          setLocalQuestions((prev) => [...generatedQuestions, ...prev]);
+        }
+      }
+
+      const combined = [...selection.selected, ...generatedQuestions].slice(
+        0,
+        selection.targetCount,
+      );
+      const finalWarning =
+        combined.length < selection.targetCount
+          ? `Foram reunidas ${combined.length} de ${selection.targetCount} questões após a geração automática.`
+          : null;
+
+      const result = buildExamKitFromSelected(combined, config, finalWarning);
+      setVersions(result.versions);
+      setGenerationWarning(result.warning);
+      setAiFeedback(
+        `${generatedQuestions.length} ${
+          generatedQuestions.length === 1
+            ? 'questão inédita gerada'
+            : 'questões inéditas geradas'
+        } automaticamente com Gemini (Lei 14.967/24, Decreto 13.012/26 e Portaria 22/2026 PF) para completar a prova de ${selection.targetCount} questões.`,
+      );
+    } catch (err) {
+      setBannerError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível completar a prova com questões geradas pela API Gemini.',
+      );
+    } finally {
+      setIsGeneratingExam(false);
+    }
   };
 
   const handleSaveExam = async () => {
@@ -378,6 +486,7 @@ function AppContent() {
     }));
     setVersions([{ modelo: exam.modelo, questions: items }]);
     setGenerationWarning(null);
+    setAiFeedback(null);
     setSaveFeedback(null);
     setActiveTab('gerar');
   };
@@ -457,6 +566,8 @@ function AppContent() {
             questionPool={effectiveQuestions}
             versions={versions}
             generationWarning={generationWarning}
+            aiFeedback={aiFeedback}
+            isGeneratingExam={isGeneratingExam}
             onGenerateExam={handleGenerateExam}
             onSaveExam={handleSaveExam}
             isSavingExam={isSavingExam}
@@ -495,6 +606,7 @@ function AppContent() {
             onImportStarters={handleImportStarters}
             isImportingStarters={isImportingStarters}
             hasCloudQuestions={cloudQuestions.length > 0}
+            canImportStarters={canImportStarters}
           />
         )}
 

@@ -109,7 +109,7 @@ export function subscribeUserQuestions(
   onError: (err: Error) => void,
 ): () => void {
   const path = 'questions';
-  const q = query(collection(db, path), where('ownerId', '==', uid), limit(200));
+  const q = query(collection(db, path), where('ownerId', '==', uid), limit(500));
   return onSnapshot(
     q,
     (snapshot) => {
