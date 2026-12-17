@@ -4,6 +4,7 @@ import { AlertCircle, ShieldCheck, X } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExamGeneratorTab } from './components/ExamGeneratorTab';
 import { LoginScreen } from './components/LoginScreen';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { QuestionBankTab } from './components/QuestionBankTab';
 import { QuestionFormTab } from './components/QuestionFormTab';
 import { SavedExamsTab } from './components/SavedExamsTab';
@@ -622,6 +623,7 @@ function AppContent() {
           />
         )}
       </main>
+      <OfflineIndicator />
     </div>
   );
 }

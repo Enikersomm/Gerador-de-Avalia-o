@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import { LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import type { TabId } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
   activeTab: TabId;
@@ -65,6 +66,7 @@ export function TopBar({
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
+          <PWAInstallButton />
           {!authReady ? (
             <span className="text-xs text-slate-500 whitespace-nowrap shrink-0">
               Conectando...
